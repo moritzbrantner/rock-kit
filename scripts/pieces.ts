@@ -130,7 +130,7 @@ async function* loose(s: Style): AsyncGenerator<MadePiece> {
   {
     const made = scree(s, { seed: 5, size: 4.4, count: 110, sizes: [0.16, 0.8] }), inverse = made.stones.map((t) => t.turn.clone().invert()), bedding = new Bedding({ ...s.structure, folds: [], faults: [] }, made.column), look = surface(s, bedding, photos, { ...usual, lichen: usual.lichen * 0.5 }, 0.004), v = new THREE.Vector3(), m = new THREE.Vector3(), w = new THREE.Vector3();
     yield finish({
-      key: `${s.id}-scree`, title: `${name}, scree patch`, family: "Scree", tags, fine: dressed(made.geometry, 0.12, level), size: 1536, triangles: 7000, error: 0.01, collision: "none", distances: [18, 50], data: { stones: made.stones.length, sizes: made.stones.map((t) => Math.round(t.size * 100) / 100), reposeDegrees: s.loose.repose },
+      key: `${s.id}-scree`, title: `${name}, scree patch`, family: "Scree", tags, fine: dressed(made.geometry, 0.12, level), size: 1280, triangles: 7000, error: 0.01, collision: "none", distances: [18, 50], data: { stones: made.stones.length, sizes: made.stones.map((t) => Math.round(t.size * 100) / 100), reposeDegrees: s.loose.repose },
       // Every stone shows its own bed, turned with it. Rain and light still come from above.
       look: (p, q, n, sky, flow, hollow, open, part = 0) => {
         const t = made.stones[Math.round(part)], back = inverse[Math.round(part)];
@@ -144,10 +144,12 @@ async function* loose(s: Style): AsyncGenerator<MadePiece> {
   const host = terrainHost(level);
   for (const [i, [long, wide, height, seed]] of ([[8, 5.4, 3.2, 41], [4.6, 3.4, 1.7, 42]] as const).entries()) {
     const bedding = new Bedding({ ...s.structure, toward: 90 }, new Column(s.beds, seed, { least: 0.13, scale: 0.65 })), { geometry } = outcrop(s, bedding, host, { seed, cell: 0.1, at: [0, 0, 0], size: [long, wide], height }), look = surface(s, bedding, photos, usual, 0.008);
-    yield finish({ key: `${s.id}-outcrop-${i + 1}`, title: `${name}, outcrop ${long} m`, family: "Outcrops", tags, fine: dressed(geometry, 0.28, level), look: (p, q, n, ...w) => look(p, q, n, w[0], w[1], w[2], w[3]), size: 1536, triangles: i ? 4200 : 6500, collision: await skin(geometry, i ? 240 : 420), distances: [35, 110], data: { dipDegrees: s.structure.dip, dipsTowards: "+Z", buried: Math.max(0.6, height * 0.22) } });
+    yield finish({ key: `${s.id}-outcrop-${i + 1}`, title: `${name}, outcrop ${long} m`, family: "Outcrops", tags, fine: dressed(geometry, 0.28, level), look: (p, q, n, ...w) => look(p, q, n, w[0], w[1], w[2], w[3]), size: i ? 1024 : 1536, triangles: i ? 4200 : 6500, collision: await skin(geometry, i ? 240 : 420), distances: [35, 110], data: { dipDegrees: s.structure.dip, dipsTowards: "+Z", buried: Math.max(0.6, height * 0.22) } });
   }
   const pillar = stack(s, { seed: 7 }), pillarLook = surface(s, pillar.bedding, photos, usual, 0.01);
   yield finish({ key: `${s.id}-stack`, title: `${name}, stack`, family: "Landforms", tags, fine: dressed(pillar.geometry, 0.3, level), look: (p, q, n, ...w) => pillarLook(p, q, n, w[0], w[1], w[2], w[3]), size: 1536, triangles: 7000, collision: await skin(pillar.geometry, 320), distances: [45, 140], data: { buried: 0.7 } });
+  // Lava columns and slate do not carry an arch.
+  if (["basalt", "slate"].includes(s.id)) return;
   const gate = arch(s, { seed: 9 }), gateLook = surface(s, gate.bedding, photos, usual, 0.01);
   yield finish({ key: `${s.id}-arch`, title: `${name}, arch`, family: "Landforms", tags, fine: dressed(gate.geometry, 0.3, level), look: (p, q, n, ...w) => gateLook(p, q, n, w[0], w[1], w[2], w[3]), size: 1536, triangles: 7500, collision: await skin(gate.geometry, 480), distances: [45, 140], data: { buried: 0.7, gate: gate.gate } });
 }
@@ -202,7 +204,7 @@ async function* caves(s: Style): AsyncGenerator<MadePiece> {
       }
       return one(p, q, n, ...w);
     };
-    yield finish({ key: `${s.id}-cave-${kind}`, title: `${s.title}, cave ${names[kind]}`, family: "Cave modules", tags: [s.id, "module"], fine, look: joined, size: kind === "chamber" || kind === "ramp" ? 2048 : 1536, triangles: kind === "chamber" ? 16_000 : 8000, lock: true, collision: await skin(mergeGeometries(parts.slice(0, 2).map((g) => g.clone())), kind === "chamber" ? 1200 : 700, true), distances: [18, 45], shares: [0.4, 0.18], data: { doors: doors.map(({ at, out }) => ({ position: at, out })), door: { width: 3, height: 3.1 }, clear: { width: cave.width, headroom: cave.headroom }, walk: cave.grid(0.5) } });
+    yield finish({ key: `${s.id}-cave-${kind}`, title: `${s.title}, cave ${names[kind]}`, family: "Cave modules", tags: [s.id, "module"], fine, look: joined, size: kind === "chamber" ? 2048 : 1536, triangles: kind === "chamber" ? 16_000 : 8000, lock: true, collision: await skin(mergeGeometries(parts.slice(0, 2).map((g) => g.clone())), kind === "chamber" ? 1200 : 700, true), distances: [18, 45], shares: [0.4, 0.18], data: { doors: doors.map(({ at, out }) => ({ position: at, out })), door: { width: 3, height: 3.1 }, clear: { width: cave.width, headroom: cave.headroom }, walk: cave.grid(0.5) } });
   }
 }
 

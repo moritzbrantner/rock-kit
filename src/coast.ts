@@ -33,7 +33,7 @@ export function coast(style: Style, options: CoastOptions = {}) {
     const wave = fbm(x * 0.11, y * 0.05, z * 0.11, seed + 7, 2) * 3.4;
     // The mainland comes forward on the right and frames the view.
     const face = 0.5 + 7.5 * step(11, 24, x) - 3 * step(5, -8, x);
-    const main = Math.max(z - face, 5.2 - x - (z < -14 ? 40 : 0)) * 0.92;
+    const main = Math.max(z - face, 5.2 - x) * 0.92;
     const wall = Math.max(Math.abs(z + 4.6) - 3.5, x - 9, -13.6 - x);
     const stack = (Math.hypot((x + 20.4) * 1.05, z + 3.2) - 3.1 - 0.05 * (12 - y)) * 0.92;
     return blend(blend(main, wall, 2.5), stack, 0.8) + wave * 0.5 + (y - 5) * 0.05;
@@ -44,8 +44,8 @@ export function coast(style: Style, options: CoastOptions = {}) {
     return Math.max(plan(x, y, z), y - crest, z < 6 && z > -16 ? arch * 0.95 : -9);
   };
   const region = { min: [-27, -2.6, -17] as [number, number, number], max: [27, 18.5, 11] as [number, number, number], cell };
-  // What only hangs from the roof of the arch has long since dropped into the sea, and waves break low ledges off.
-  const hung = hanging((x, y, z) => rock.distance(outline, x, y, z), { min: [-14.5, -2.4, -11], max: [-1, 10, 3], cell: 0.3 }, bed, (y) => (y < 3.6 ? 0.7 : Infinity));
+  // What only hangs from the roof of the arch has long since dropped into the sea.
+  const hung = hanging((x, y, z) => rock.distance(outline, x, y, z), { min: [-14.5, -2.4, -11], max: [-1, 10, 3], cell: 0.3 }, bed);
   // The back of the land is never seen. It ends in the air behind the turf.
   const cliff = keepBodies(contour({ distance: (x, y, z) => Math.max(rock.distance(outline, x, y, z), hung(x, y, z)), outline, reach: rock.reach }, region), 0.004, (x, y, z) => y < bed(x, z) + 0.2);
   cliff.computeVertexNormals();

@@ -62,7 +62,8 @@ function tangents(geometry: THREE.BufferGeometry) {
   for (let i = 0; i < count; i++) {
     N.fromArray(n, i * 3);
     T.fromArray(t, i * 3).addScaledVector(N, -N.dot(T.fromArray(t, i * 3)));
-    if (T.lengthSq() < 1e-20) T.set(1, 0, 0).addScaledVector(N, -N.x);
+    // A triangle with no area on the picture gives no direction. Then any one across the normal will do.
+    if (T.lengthSq() < 1e-18) T.set(Math.abs(N.x) < 0.8 ? 1 : 0, Math.abs(N.x) < 0.8 ? 0 : 1, 0).addScaledVector(N, -N.dot(T));
     T.normalize().toArray(out, i * 4);
     out[i * 4 + 3] = B.crossVectors(N, T).dot(new THREE.Vector3().fromArray(b, i * 3)) < 0 ? -1 : 1;
   }

@@ -254,7 +254,7 @@ const weathering: ShowScene = {
     { ...styleChoice, value: "granite" },
     { key: "rain", label: "Rain streaks", type: "range", min: 0, max: 1, step: 0.02, value: 0.7, live: true },
     { key: "lichen", label: "Lichen", type: "range", min: 0, max: 1, step: 0.02, value: 0.55, live: true },
-    { key: "moss", label: "Moss", type: "range", min: 0, max: 1, step: 0.02, value: 0.6, live: true },
+    { key: "moss", label: "Moss", type: "range", min: 0, max: 1, step: 0.02, value: 0.7, live: true },
     { key: "snow", label: "Snow", type: "range", min: 0, max: 1, step: 0.02, value: 0, live: true },
     { key: "wet", label: "Just rained", type: "range", min: 0, max: 1, step: 0.02, value: 0, live: true },
     { key: "water", label: "Water line", type: "range", min: -1, max: 2.5, step: 0.05, value: -1, unit: "m", live: true },
@@ -295,7 +295,7 @@ const middles = [[-9.5, -5], [-5.2, 4.5], [0.2, -7], [5.4, 4.5], [9.8, -5]];
 const kinds: ShowScene = {
   id: "kinds", title: "Five kinds of rock", text: "The same outcrop in the same ground, five times. Only the kind of rock differs: how it was laid down, where it cracks and how it wears.",
   mood: "day", ground: "none", camera: { position: [0.5, 6.2, 22], target: [0.2, 1.3, -1], fov: 46 },
-  controls: [{ key: "seed", label: "Seed", type: "seed", value: 8 }, { key: "height", label: "Height", type: "range", min: 2, max: 7, step: 0.2, value: 4, unit: "m" }],
+  controls: [{ key: "seed", label: "Seed", type: "seed", value: 2 }, { key: "height", label: "Height", type: "range", min: 2, max: 7, step: 0.2, value: 4, unit: "m" }],
   async build(stage, v) {
     const photos = await photographs(stage, [...styles.flatMap((s) => rockNames(s.id)), "turf", "scree"]), root = new THREE.Group(), seed = Number(v.seed), height = (x: number, z: number) => fbm(x * 0.1, 0, z * 0.1, 3, 2) * 1.2 - 0.02 * z, host = terrainHost(height), made: Outcrop[] = [];
     styles.forEach((s, i) => {
