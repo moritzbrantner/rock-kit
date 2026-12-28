@@ -100,13 +100,15 @@ export function outcrop(style: Style, bedding: Bedding, host: Host, options: Out
   // Down to the depth it is buried, the rock is simply there. Below that, nobody will ever look.
   const reach = Math.max(long, wide) / 2 + height * 0.5 + 1, box = [0, 1, 2].map((i) => {
     const v = Math.abs(strike.getComponent(i)) * (long / 2 + 1) + Math.abs(across.getComponent(i)) * (wide / 2 + 1), u = up.getComponent(i);
-    return [at[i] - Math.min(reach, v) - Math.max(0, -u) * (height + 1) - Math.max(0, u) * (bury + 1.5) - 0.8, at[i] + Math.min(reach, v) + Math.max(0, u) * (height + 1) + Math.max(0, -u) * (bury + 1.5) + 0.8];
+    return [at[i] - Math.min(reach, v) - Math.max(0, -u) * (height + 1) - Math.max(0, u) * (bury + 1.5) - 1.4, at[i] + Math.min(reach, v) + Math.max(0, u) * (height + 1) + Math.max(0, -u) * (bury + 1.5) + 1.4];
   });
   const slack = [0, 1, 2].map((i) => (i === 1 ? 1 : 0) * reach * Math.sqrt(1 - up.y * up.y));
-  const whole = contour({ distance: (x, y, z) => rock.distance(outline, x, y, z), outline, reach: rock.reach }, { min: box.map(([low], i) => low - slack[i]) as [number, number, number], max: box.map(([, high], i) => high + slack[i]) as [number, number, number], cell });
+  // A short high outcrop falls away steeply, and there the outline changes faster than the point moves.
+  const steepest = Math.hypot(1, (height * 5) / long) + 0.3;
+  const whole = contour({ distance: (x, y, z) => rock.distance(outline, x, y, z), outline: (x, y, z) => outline(x, y, z) / steepest, reach: rock.reach }, { min: box.map(([low], i) => low - slack[i]) as [number, number, number], max: box.map(([, high], i) => high + slack[i]) as [number, number, number], cell });
   const p = whole.attributes.position, depth = Float32Array.from({ length: p.count }, (_, i) => host.above(p.getX(i), p.getY(i), p.getZ(i)));
   const cut = subset(whole, (a, b, c) => Math.max(depth[a], depth[b], depth[c]) > -bury);
-  const geometry = keepBodies(cut, 0.01, (x, y, z) => host.above(x, y, z) < -0.1);
+  const geometry = keepBodies(cut, 0.01, (x, y, z) => host.above(x, y, z) < -bury * 0.5);
   geometry.computeVertexNormals();
   return {
     geometry, rock, outline,
