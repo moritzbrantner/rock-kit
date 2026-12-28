@@ -72,7 +72,7 @@ Add one entry to `src/styles.ts`: its beds, how it breaks, how loose blocks look
 
 ## Limits
 
-- Rock is meshed when it is built and does not change after that. A 30 m cliff takes about a second. A cave takes a few seconds.
+- Rock is meshed when it is built and does not change after that. An outcrop takes one to two seconds, and a cave or a stretch of coast takes a few seconds more.
 - The seam of two modules is exact at full detail and at every level, but only between modules of the same level.
 - Inside a cliff the beds of two outer corner faces meet as they would in rock that lies flat. Slate modules therefore lean 45° on both sides of a corner.
 - Rockfall is settled block by block and not simulated. Blocks do not push each other.
