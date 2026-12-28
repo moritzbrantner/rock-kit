@@ -93,7 +93,7 @@ const strata: ShowScene = {
 
 const outcrops: ShowScene = {
   id: "outcrops", title: "Out of the ground", text: "Bedrock breaks through any surface you give it. Its ledges follow the dip of the beds, never the slope, and the ground banks up at its foot. Try the small planet: one set of beds runs right through it.",
-  mood: "day", ground: "none", camera: { position: [5, 6.4, 21], target: [0.5, 1.6, -1], fov: 44 },
+  mood: "day", ground: "none", camera: { position: [3.5, 4.6, 16.5], target: [0.3, 2, -2], fov: 48 },
   controls: [
     { ...styleChoice, value: "limestone" },
     { key: "host", label: "Ground", type: "choice", options: [{ value: "hill", label: "Hillside" }, { value: "ridge", label: "Ridge" }, { value: "planet", label: "Small planet" }], value: "hill" },
@@ -164,9 +164,12 @@ const fall: ShowScene = {
   },
 };
 
+// The scene opens where its camera says, and a change of view moves the camera there.
+const caveViews = { inside: { position: [-1.3, 0.1, -8.2], target: [-0.4, -0.85, -17], fov: 64 }, plan: { position: [15, 25, 4], target: [0, -3, -17], fov: 44 } } satisfies Record<string, ShowScene["camera"]>;
+let caveView = "inside";
 const cave: ShowScene = {
   id: "cave", title: "Cave", text: "Water made the rooms, and a route through them always stays clear. Stalactites hang where joints cross the ceiling, and a stalagmite stands under each drip. Look from inside or cut the roof away.",
-  mood: "night", ground: "none", duration: 40, start: 6, camera: { position: [-0.5, 0.35, -7.4], target: [-0.9, -0.75, -16], fov: 66 },
+  mood: "night", ground: "none", duration: 40, start: 6, camera: caveViews.inside,
   controls: [
     styleChoice,
     { key: "view", label: "View", type: "choice", options: [{ value: "inside", label: "Inside" }, { value: "plan", label: "Roof off" }], value: "inside" },
@@ -188,7 +191,7 @@ const cave: ShowScene = {
       root.add(weather(stones, around));
     }
     const pools = made.spec.rooms.filter((r) => r.pool).map((r) => {
-      const { x, z, radius } = r.pool!, level = made.water(r)!, water = sea((a, b) => made.floor(a, b), () => 20, { x: [x - radius * 1.7, x + radius * 1.7], z: [z - radius * 1.7, z + radius * 1.7], cell: 0.18, far: 0, swell: 0.06, foam: 0, shallow: "#3d6a62", deep: "#0a1f24" });
+      const { x, z, radius } = r.pool!, level = made.water(r)!, water = sea((a, b) => (Math.hypot(a - x, b - z) < radius * 1.45 ? made.floor(a, b) : 9), () => 20, { x: [x - radius * 1.7, x + radius * 1.7], z: [z - radius * 1.7, z + radius * 1.7], cell: 0.18, far: 0, swell: 0.06, foam: 0, shallow: "#3d6a62", deep: "#0a1f24" });
       water.level(level);
       root.add(water.object);
       return water;
@@ -200,12 +203,12 @@ const cave: ShowScene = {
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
       l.shadow.bias = -0.003;
-      l.shadow.normalBias = 0.03;
+      l.shadow.normalBias = 0.07;
       lights.push(l);
     };
     made.spec.rooms.forEach((r, i) => {
       const { pool } = r, x = pool ? mix(r.at[0], pool.x, -0.75) : r.at[0] + r.radius[0] * 0.4, z = pool ? mix(r.at[2], pool.z, -0.75) : r.at[2];
-      if (i % 2 === 0) warm(x, made.floor(x, z) + 1.5, z, 95);
+      if (i % 2 === 0) warm(x, made.floor(x, z) + 1.6, z, 42);
       else {
         const top = (made.ceiling(r.at[0], r.at[2]) ?? r.at[1] + r.height) - 0.5, beam = new THREE.SpotLight("#9cc4ff", 1100, 40, 0.75, 0.7, 1.7);
         beam.position.set(r.at[0], top, r.at[2]);
@@ -218,8 +221,8 @@ const cave: ShowScene = {
         lights.push(beam, beam.target, fill);
       }
     });
-    const third = made.route[Math.floor(made.route.length * 0.08)].at;
-    warm(third[0] - 0.4, third[1] + 1.8, third[2], 16);
+    const third = made.route[Math.floor(made.route.length * 0.16)].at;
+    warm(third[0] - 0.4, third[1] + 1.9, third[2], 13);
     root.add(...lights);
     if (v.view === "plan") {
       // The roof comes off: everything higher than a head above the floor.
@@ -228,13 +231,15 @@ const cave: ShowScene = {
         m.geometry = subset(m.geometry, (a, b, c) => Math.min(high[a], high[b], high[c]) < 2.1);
       }
     }
-    let placed = v.view !== "plan";
+    const view = v.view === "plan" ? "plan" : "inside", from = view === caveView ? undefined : caveViews[view];
+    caveView = view;
+    if (from && this.camera) this.camera = from;
+    let placed = !from;
     const sample = (t: number, camera: THREE.Camera) => {
       for (const p of pools) p.at(t);
       if (placed) return;
       placed = true;
-      const box = made.bounds(), long = box.max[2] - box.min[2];
-      camera.position.set((box.min[0] + box.max[0]) / 2 + long * 0.35, box.max[1] + long * 0.75, (box.min[2] + box.max[2]) / 2 + long * 0.45);
+      camera.position.fromArray(from!.position);
     };
     return { object: root, sample, facts: () => ({ Route: `${(made.route.length * 0.4).toFixed(0)} m long, ${n("width")} m clear`, Stalactites: made.drips.length, Columns: made.drips.filter((d) => d.joined).length, "Frozen falls": made.flows.length }) };
   },
@@ -242,7 +247,7 @@ const cave: ShowScene = {
 
 const weathering: ShowScene = {
   id: "weather", title: "Weather", text: "One rule for every rock: the shape says where rain runs, where water stays and what the sky reaches. The rock on the left was made here, the one on the right is from another library.",
-  mood: "overcast", ground: "none", camera: { position: [0.5, 2.6, 11], target: [0, 1.5, 0], fov: 40 },
+  mood: "overcast", ground: "none", camera: { position: [0.6, 2.9, 12.4], target: [0.3, 1.45, 0], fov: 42 },
   controls: [
     { ...styleChoice, value: "granite" },
     { key: "rain", label: "Rain streaks", type: "range", min: 0, max: 1, step: 0.02, value: 0.6, live: true },
@@ -252,10 +257,11 @@ const weathering: ShowScene = {
     { key: "wet", label: "Just rained", type: "range", min: 0, max: 1, step: 0.02, value: 0, live: true },
     { key: "water", label: "Water line", type: "range", min: -1, max: 2.5, step: 0.05, value: -1, unit: "m", live: true },
     { key: "light", label: "Sunny side", type: "range", min: 0, max: 360, step: 5, value: 60, unit: "°", live: true },
+    { key: "seed", label: "Seed", type: "seed", value: 11 },
   ],
   async build(stage, v) {
     const s = style(String(v.style)), photos = await photographs(stage, [...rockNames(s.id), "turf", "silt", "scree"]), root = new THREE.Group(), materials: RockMaterial[] = [];
-    const height = 3.4, bedding = new Bedding(s.structure, new Column(s.beds, 5, { least: 0.12, scale: 0.6 })), host = terrainHost(() => 0), out = outcrop(s, bedding, host, { seed: 11, cell: 0.09, at: [-2.6, 0, 0], size: [5.6, 3.6], height });
+    const height = 3.4, bedding = new Bedding(s.structure, new Column(s.beds, Number(v.seed), { least: 0.12, scale: 0.6 })), host = terrainHost(() => 0), out = outcrop(s, bedding, host, { seed: Number(v.seed), cell: 0.09, at: [-2.6, 0, 0], size: [5.6, 3.6], height });
     const rock = rockMaterial(s, bedding, photos), here = mesh(out.geometry, rock, "made");
     materials.push(rock);
     // A scan of a real boulder, from another library. It keeps its own pictures and gets the same weather.
@@ -286,7 +292,7 @@ const weathering: ShowScene = {
 const middles = [[-9.5, -5], [-5.2, 4.5], [0.2, -7], [5.4, 4.5], [9.8, -5]];
 const kinds: ShowScene = {
   id: "kinds", title: "Five kinds of rock", text: "The same outcrop in the same ground, five times. Only the kind of rock differs: how it was laid down, where it cracks and how it wears.",
-  mood: "day", ground: "none", camera: { position: [0, 9, 27], target: [0, 0.9, -0.5], fov: 46 },
+  mood: "day", ground: "none", camera: { position: [0.5, 6.2, 22], target: [0.2, 1.3, -1], fov: 46 },
   controls: [{ key: "seed", label: "Seed", type: "seed", value: 8 }, { key: "height", label: "Height", type: "range", min: 2, max: 7, step: 0.2, value: 4, unit: "m" }],
   async build(stage, v) {
     const photos = await photographs(stage, [...styles.flatMap((s) => rockNames(s.id)), "turf", "scree"]), root = new THREE.Group(), seed = Number(v.seed), height = (x: number, z: number) => fbm(x * 0.1, 0, z * 0.1, 3, 2) * 1.2 - 0.02 * z, host = terrainHost(height), made: Outcrop[] = [];

@@ -119,7 +119,7 @@ export const style = (id: string): Style => styles.find((s) => s.id === id) ?? s
 /** What dripping water leaves in caves. Not a rock to build cliffs from, so it is not in the list. */
 export const dripstoneStyle: Style = {
   id: "dripstone", title: "Dripstone", about: "Lime that water carried through the roof and left behind, drop by drop.",
-  beds: [{ name: "flowstone", weight: 1, thickness: [40, 60], hardness: 1, tone: [1, 1, 1] }],
+  beds: [{ name: "flowstone", weight: 1, thickness: [40, 60], hardness: 1, tone: [1.3, 1.28, 1.22] }],
   fabric: { pattern: "joints", spacing: [4, 4], setback: 0, fallen: [0, 0], whole: 0, recess: 0, round: 0, crack: [0, 0.1], rough: 0 },
   structure: { dip: 0, toward: 0, folds: [], faults: [] },
   loose: { shape: [1, 1, 1], faces: 8, round: 0.3, repose: 30 },

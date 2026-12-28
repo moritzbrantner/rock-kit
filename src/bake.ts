@@ -154,19 +154,19 @@ export async function bake(low: THREE.BufferGeometry, fine: THREE.BufferGeometry
   }
   const covered = filled.reduce((sum, v) => sum + (v === 2 ? 1 : 0), 0) / filled.length;
   for (const map of [color, normal, orm]) spread(map, filled, size, 10);
-  const picture = async (pixels: Uint8Array, q: number, small = size) => {
+  const picture = async (pixels: Uint8Array, q: number, full: boolean, small = size) => {
     const texture = new THREE.Texture();
     texture.flipY = false;
     let image = sharp(pixels, { raw: { width: size, height: size, channels: 3 } });
     if (small < size) image = image.resize(small, small);
-    texture.userData.image = { bytes: new Uint8Array(await image.jpeg({ quality: q, chromaSubsampling: "4:4:4", mozjpeg: true }).toBuffer()), mimeType: "image/jpeg" };
+    texture.userData.image = { bytes: new Uint8Array(await image.jpeg({ quality: q, chromaSubsampling: full ? "4:4:4" : "4:2:0", mozjpeg: true }).toBuffer()), mimeType: "image/jpeg" };
     return texture;
   };
   const material = new THREE.MeshStandardMaterial({ name, roughness: 1, metalness: 1 });
-  material.map = await picture(color, quality);
+  material.map = await picture(color, quality, false);
   material.map.colorSpace = THREE.SRGBColorSpace;
-  material.normalMap = await picture(normal, quality);
-  material.roughnessMap = material.metalnessMap = material.aoMap = await picture(orm, quality - 8, size / 2);
+  material.normalMap = await picture(normal, quality, true);
+  material.roughnessMap = material.metalnessMap = material.aoMap = await picture(orm, quality - 8, false, size / 2);
   return { material, filled: covered };
 }
 

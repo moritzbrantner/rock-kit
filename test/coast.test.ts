@@ -1,0 +1,15 @@
+import { expect, test } from "bun:test";
+import { hanging } from "../src/coast.ts";
+
+const box = (x: number, y: number, z: number, from: number[], to: number[]) => Math.max(from[0] - x, x - to[0], from[1] - y, y - to[1], from[2] - z, z - to[2]);
+
+test("an arch keeps its roof, and a slab that hangs from it falls", () => {
+  const gate = (x: number, y: number, z: number) => Math.min(box(x, y, z, [-5, -1, -1], [-3, 6, 1]), box(x, y, z, [3, -1, -1], [5, 6, 1]), box(x, y, z, [-5, 4, -1], [5, 6, 1]), box(x, y, z, [0, 1.5, -0.6], [1.2, 4.1, 0.6]));
+  const falls = hanging(gate, { min: [-6, -1, -2], max: [6, 7, 2], cell: 0.25 }, () => 0);
+  // Pillar and roof stay.
+  expect(falls(-4, 2, 0)).toBeLessThan(0);
+  expect(falls(0.5, 5, 0)).toBeLessThan(0);
+  // The slab goes, with its own skin.
+  for (const y of [1.6, 2, 3]) expect(falls(0.6, y, 0)).toBeGreaterThan(0);
+  expect(falls(1.2, 2, 0)).toBeGreaterThan(0);
+});

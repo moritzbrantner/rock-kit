@@ -1,7 +1,8 @@
 // Makes the pieces that this kit publishes: fine rock, its weather, fewer triangles, coordinates and baked pictures.
 // It takes some minutes, so the result is an archive that `kit.config.ts` pins. Run it when a system changes its look.
 //   bun scripts/pieces.ts all <photographs folder> <out.tar>
-//   bun scripts/pieces.ts limestone <photographs folder>     only one job, for a look at the result
+//   bun scripts/pieces.ts limestone <photographs folder>     only one job
+//   bun scripts/pieces.ts merge <photographs folder> <out.tar>     joins the jobs that are there
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
 import { join, resolve } from "node:path";
@@ -26,26 +27,30 @@ import { type Ground, Surroundings, weather } from "../src/weather.ts";
 
 type V3 = [number, number, number];
 const [job, from, out] = Bun.argv.slice(2);
-if (!job || !from) throw new Error("Usage: bun scripts/pieces.ts <all | style | caves> <photographs folder> [out.tar]");
-const jobs = [...styles.flatMap((s) => [s.id, `${s.id}-cliffs`]), "caves-limestone", "caves-sandstone", "dripstone"];
+if (!job || !from) throw new Error("Usage: bun scripts/pieces.ts <all | merge | job> <photographs folder> [out.tar]");
+const jobs = [...styles.map((s) => s.id), ...["limestone", "sandstone", "basalt"].map((id) => `${id}-cliffs`), "caves-limestone", "dripstone"];
 const CREDIT = "Made by this kit. Surface from CC0 photographs of ambientCG and Poly Haven";
 
 if (job === "all") {
-  if (!out) throw new Error("Say where to write the archive");
   // One process per job. Each needs one core and about 1 GB.
-  const waiting = [...jobs], room = Math.max(1, Math.min(4, Math.floor(cpus().length / 3)));
+  const waiting = [...jobs], room = Math.max(1, Math.min(4, Math.floor(cpus().length / 2)));
   await Promise.all(Array.from({ length: room }, async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const run = Bun.spawn(["bun", import.meta.path, next, from], { stdout: "inherit", stderr: "inherit" });
       if (await run.exited) throw new Error(`${next} failed`);
     }
   }));
+}
+if (job === "all" || job === "merge") {
+  if (!out) throw new Error("Say where to write the archive");
   const whole = resolve(".kit/pieces"), shared = new Map<string, KitManifest["shared"][number]>(), pieces: KitManifest["pieces"] = [];
   await rm(whole, { recursive: true, force: true });
   await mkdir(whole, { recursive: true });
   let base: KitManifest | undefined;
   for (const one of jobs) {
-    const folder = resolve(".kit/jobs", one, "dist/kit"), part = await Bun.file(join(folder, "kit.json")).json() as KitManifest;
+    const folder = resolve(".kit/jobs", one, "dist/kit");
+    if (job === "merge" && !(await Bun.file(join(folder, "kit.json")).exists())) continue;
+    const part = await Bun.file(join(folder, "kit.json")).json() as KitManifest;
     await cp(folder, whole, { recursive: true, filter: (path) => !path.endsWith("kit.json") });
     base ??= part;
     pieces.push(...part.pieces);
@@ -92,7 +97,7 @@ async function coarser(low: THREE.BufferGeometry, share: number, lock: boolean):
 
 type Recipe = { key: string; title: string; family: string; tags: string[]; fine: THREE.BufferGeometry; look: Look; size: number; triangles: number; collision: MadePiece["collision"]; lock?: boolean; data?: Record<string, unknown>; distances: [number, number]; shares?: [number, number]; error?: number };
 async function finish(r: Recipe): Promise<MadePiece> {
-  const start = performance.now(), low = await unwrap(await simplify(r.fine, r.triangles, r.lock, r.error ?? 0.03), r.size), { material, filled } = await bake(low, r.fine, r.look, { size: r.size, name: r.key, quality: 78 });
+  const start = performance.now(), low = await unwrap(await simplify(r.fine, r.triangles, r.lock, r.error ?? 0.03), r.size), { material, filled } = await bake(low, r.fine, r.look, { size: r.size, name: r.key, quality: 72 });
   const mesh = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, material); m.name = r.key; return m; }, [near, far] = r.shares ?? [0.3, 0.08];
   console.log(`${r.key}: ${r.fine.index!.count / 3} to ${low.index!.count / 3} triangles, ${(filled * 100).toFixed(0)} % of ${r.size}, ${((performance.now() - start) / 1000).toFixed(0)} s`);
   return {
@@ -161,7 +166,7 @@ async function* cliffs(s: Style): AsyncGenerator<MadePiece> {
   const rim = rimWeather(plain), order = made.map(({ kind }) => kind);
   for (const kind of order) {
     const m = made.find((x) => x.kind === kind)!, look = surface(s, m.bedding, photos, { ...usualWeather(s), lichen: usualWeather(s).lichen * 0.8 }, 0.008), base: Look = (p, q, n, ...w) => look(p, q, n, w[0], w[1], w[2], w[3]), corner = m.next.yaw !== 0;
-    yield finish({ key: `${s.id}-cliff-${kind}`, title: `${s.title}, cliff ${titles[kind]}`, family: "Cliff modules", tags: [s.id, "module"], fine: m.geometry, look: tiledLook(m, base, rim, kind.endsWith("top")), size: corner ? 2048 : 1536, triangles: corner ? 12_000 : 7000, lock: true, collision: await skin(m.geometry, corner ? 900 : 500, true), distances: [40, 130], shares: [0.4, 0.16], data: { module: MODULE, row: kind.endsWith("top") ? "top" : kind === "door" ? "bottom" : "any", ...(kind === "door" ? { door: { position: [MODULE / 2, 0, -DOOR_DEPTH], out: [0, -1] } } : {}), next: m.next, above: [0, MODULE, 0], faces: "+Z" } });
+    yield finish({ key: `${s.id}-cliff-${kind}`, title: `${s.title}, cliff ${titles[kind]}`, family: "Cliff modules", tags: [s.id, "module"], fine: m.geometry, look: tiledLook(m, base, rim, kind.endsWith("top")), size: corner ? 1536 : 1024, triangles: corner ? 9000 : 5500, lock: true, collision: await skin(m.geometry, corner ? 900 : 500, true), distances: [40, 130], shares: [0.4, 0.16], data: { module: MODULE, row: kind.endsWith("top") ? "top" : kind === "door" ? "bottom" : "any", ...(kind === "door" ? { door: { position: [MODULE / 2, 0, -DOOR_DEPTH], out: [0, -1] } } : {}), next: m.next, above: [0, MODULE, 0], faces: "+Z" } });
   }
 }
 

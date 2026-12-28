@@ -127,7 +127,7 @@ export class Cave {
   /** Height of the water in a room's pool. */
   water(room: Room): number | undefined {
     const { pool } = room;
-    return pool && this.level(pool.x, pool.z) + 0.02;
+    return pool && this.level(pool.x, pool.z) - pool.depth * 0.25;
   }
   /** Height of the floor in the middle of the nearest passage or room, smoothed over a stride or two. */
   private level(x: number, z: number): number {
@@ -278,6 +278,8 @@ export class Cave {
         up = 0;
         down = Math.min(down, gap - this.headroom - 0.25);
       } else if (down + up > gap * 0.8 || (near > 0.45 && rate > 0.5 && hash(Math.floor(x * 71), Math.floor(z * 73), seed, 91) < 0.3)) joined = true;
+      // Most small ones drip too little to build anything below.
+      if (!joined && down < 0.4 && hash(Math.floor(x * 41), Math.floor(z * 43), seed, 96) < 0.6) up = 0;
       if (down < 0.1 || this.drips.some((d) => Math.hypot(d.x - x, d.z - z) < (d.radius + radius) * 1.25 + 0.05)) continue;
       if (joined) {
         radius = Math.min(near / 1.7, Math.max(radius * 1.35, 0.05 * gap));
@@ -366,12 +368,14 @@ export class Cave {
 
 /** A frozen fall: folds that hang side by side, with a small step wherever the water slowed down. */
 function cascade({ rows, seed }: Flow): THREE.BufferGeometry {
-  const across = 20, position: number[] = [], index: number[] = [];
-  rows.forEach(({ at, out, half, bulge }, k) => {
+  const across = 44, position: number[] = [], index: number[] = [];
+  rows.forEach(({ at, out, half: wide, bulge }, k) => {
+    // The fall frays at its sides, and each of its tongues begins at a height of its own.
+    const half = wide * (0.85 + 0.35 * noise(at[1] * 0.9, 0, seed, 109));
     for (let i = 0; i <= across; i++) {
-      const a = (i / across) * 2 - 1, round = Math.sqrt(Math.max(0, 1 - a * a)), fold = Math.abs(Math.sin(a * half * 9 + seed + 0.5 * noise(a * 2, at[1] * 0.7, seed, 107)));
-      const ledge = 0.5 + 0.5 * Math.sin(at[1] * 7.5 + noise(a * 1.4, at[1] * 1.1, seed, 108) * 3.5), start = step(0, 5, k);
-      const off = (bulge * round * (0.72 + 0.5 * fold ** 0.6 + 0.28 * ledge) + 0.05) * start - 0.16 * (1 - round) - 0.12 * (1 - start);
+      const a = (i / across) * 2 - 1, round = Math.sqrt(Math.max(0, 1 - a * a)), fold = Math.abs(Math.sin(a * wide * 6.5 + seed + 0.9 * noise(a * 2, at[1] * 0.6, seed, 107)));
+      const ledge = 0.5 + 0.5 * Math.sin(at[1] * 7.5 + noise(a * 1.4, at[1] * 1.1, seed, 108) * 3.5), start = step(0, 4, k - 5 * (0.5 + noise(a * 2.6, 0, seed, 110)));
+      const off = (bulge * round * (0.35 + 0.95 * fold ** 0.7 + 0.32 * ledge) + 0.05) * start - 0.16 * (1 - round) - 0.12 * (1 - start);
       position.push(at[0] - out[1] * a * half + out[0] * off, at[1], at[2] + out[0] * a * half + out[1] * off);
       if (k && i) {
         const p = k * (across + 1) + i, q = p - across - 1;
@@ -448,7 +452,7 @@ export function stalagmite(radius: number, length: number, seed = 0): THREE.Buff
   const n = Math.max(6, Math.min(20, Math.round(length / 0.08))), rings: [number, number][] = [];
   for (let i = n; i >= 0; i--) {
     const t = i / n;
-    rings.push([i === n ? 1e-4 : radius * (0.42 + 0.58 * (1 - t) ** 1.4) * Math.sqrt(1 - t ** 9), length * t]);
+    rings.push([i === n ? 1e-4 : radius * (0.5 + 0.5 * (1 - t) ** 1.4) * Math.sqrt(1 - t ** 6), length * t]);
   }
   return turned([...rings, [radius * 1.5, -0.1]], seed + 50, 0.07);
 }
