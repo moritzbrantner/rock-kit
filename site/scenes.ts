@@ -318,7 +318,7 @@ const kinds: ShowScene = {
 const plan = [["wall-b", "top"], ["door", "top"], ["wall", "top"], ["inner", "inner-top"], ["outer", "outer-top"], ["wall", "top"]];
 const modules: ShowScene = {
   id: "modules", title: "Modules", text: "These are the finished files a game loads, with their own pictures and no shader of this kit. Any rim fits any other. Pull them apart to see how they are cut.",
-  mood: "day", ground: "none", camera: { position: [5, 6.5, 30], target: [14, 5, 2], fov: 46 },
+  mood: "day", ground: "none", camera: { position: [21.1, 6.5, 21.9], target: [13, 5, -6], fov: 46 },
   controls: [
     { key: "style", label: "Rock", type: "choice", options: ["limestone", "sandstone", "basalt"].map((id) => ({ value: id, label: style(id).title })), value: "limestone" },
     { key: "level", label: "Level of detail", type: "choice", options: [{ value: "lod0", label: "Near" }, { value: "lod1", label: "Middle" }, { value: "lod2", label: "Far" }], value: "lod0" },
@@ -335,6 +335,8 @@ const modules: ShowScene = {
     // Two parts of a cave go on behind the door.
     const door = (stage.piece(`${v.style}-cliff-door`).data as { door: { position: number[] } }).door.position, inside = await load("limestone-cave-straight"), end = await load("limestone-cave-end"), quarter = new THREE.Matrix4().makeRotationY(Math.PI / 2);
     placed.push({ object: inside, at: (gap) => columnAt(1, gap).multiply(new THREE.Matrix4().makeTranslation(door[0], 0, door[2] - 3 - gap)).multiply(quarter) }, { object: end, at: (gap) => columnAt(1, gap).multiply(new THREE.Matrix4().makeTranslation(door[0], 0, door[2] - 9 - 2 * gap)).multiply(quarter) });
+    // The long side looks towards the sun.
+    root.rotation.y = 0.6;
     const lamp = new THREE.PointLight("#ffb066", 30, 14, 1.4);
     root.add(lamp);
     const land = mesh(sheet((x, z) => 0.02 + fbm(x * 0.12, 0, z * 0.12, 6, 3) * 0.4 * step(2, 12, z), { x: [-60, 70], z: [-4.6, 60], cell: 0.5 }, (x, z) => step(3.5, 0.5, z + noise(x * 0.4, 0, z * 0.4, 3) * 2)), groundMaterial(photos("turf"), { second: photos("scree") }), "ground");

@@ -84,25 +84,35 @@ async function skin(geometry: THREE.BufferGeometry, triangles: number, lock = fa
   const g = await simplify(geometry, triangles, lock, 0.2), p = g.attributes.position, index = g.index!.array;
   return { mesh: { vertices: Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)].map((n) => Math.round(n * 1000) / 1000)), triangles: Array.from({ length: index.length / 3 }, (_, i) => [index[i * 3], index[i * 3 + 1], index[i * 3 + 2]]) } };
 }
-/** Fewer triangles of a mesh that already has its coordinates. It keeps its pictures. `Permissive` lets the seams of the pictures move, or half of the triangles could never go. */
+/** Fewer triangles of a mesh that already has its coordinates. It keeps its pictures. The seams of the pictures hold, so it stops at about four tenths. */
 async function coarser(low: THREE.BufferGeometry, share: number, lock: boolean): Promise<THREE.BufferGeometry> {
   const { MeshoptSimplifier } = await import("meshoptimizer");
   await MeshoptSimplifier.ready;
   const index = Uint32Array.from(low.index!.array), uv = low.attributes.uv.array as Float32Array, normal = low.attributes.normal.array as Float32Array, count = low.attributes.position.count, extra = new Float32Array(count * 5);
   for (let i = 0; i < count; i++) extra.set([uv[i * 2], uv[i * 2 + 1], normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]], i * 5);
-  const [next] = MeshoptSimplifier.simplifyWithAttributes(index, low.attributes.position.array as Float32Array, 3, extra, 5, [0.6, 0.6, 0.25, 0.25, 0.25], null, Math.round((index.length / 3) * share) * 3, 0.4, ["Permissive", "Prune", ...(lock ? ["LockBorder" as const] : [])]), g = low.clone();
+  const [next] = MeshoptSimplifier.simplifyWithAttributes(index, low.attributes.position.array as Float32Array, 3, extra, 5, [0.6, 0.6, 0.25, 0.25, 0.25], null, Math.round((index.length / 3) * share) * 3, 0.4, ["Prune", ...(lock ? ["LockBorder" as const] : [])]), g = low.clone();
   g.setIndex(new THREE.BufferAttribute(next, 1));
   return subset(g, () => true);
 }
 
 type Recipe = { key: string; title: string; family: string; tags: string[]; fine: THREE.BufferGeometry; look: Look; size: number; triangles: number; collision: MadePiece["collision"]; lock?: boolean; data?: Record<string, unknown>; distances: [number, number]; shares?: [number, number]; error?: number };
+/** A module keeps its rims whole, and these alone need many triangles. So there the error decides, a few centimetres at first. */
+async function farShape(r: Recipe, share: number, below: number) {
+  if (!r.lock) return simplify(r.fine, Math.round(r.triangles * share), false, 0.3);
+  for (let error = 0.015; ; error *= 1.4) {
+    const g = await simplify(r.fine, Math.round(r.triangles * share), true, error);
+    if (g.index!.count / 3 < below * 0.92 || error > 0.06) return g;
+  }
+}
 async function finish(r: Recipe): Promise<MadePiece> {
   const start = performance.now(), low = await unwrap(await simplify(r.fine, r.triangles, r.lock, r.error ?? 0.03), r.size), { material, filled } = await bake(low, r.fine, r.look, { size: r.size, name: r.key, quality: 68 });
-  const mesh = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, material); m.name = r.key; return m; }, [near, far] = r.shares ?? [0.3, 0.08];
+  const mesh = (g: THREE.BufferGeometry, skin = material) => { const m = new THREE.Mesh(g, skin); m.name = r.key; return m; }, [near, far] = r.shares ?? [0.3, 0.08];
+  // From far away a piece needs no seams of old. It gets a shape and small pictures of its own.
+  const small = r.size > 1024 ? 256 : 128, middle = await coarser(low, near, !!r.lock), distant = await unwrap(await farShape(r, far, middle.index!.count / 3), small), pictures = await bake(distant, r.fine, r.look, { size: small, name: `${r.key}-far`, quality: 74 });
   console.log(`${r.key}: ${r.fine.index!.count / 3} to ${low.index!.count / 3} triangles, ${(filled * 100).toFixed(0)} % of ${r.size}, ${((performance.now() - start) / 1000).toFixed(0)} s`);
   return {
     key: r.key, title: r.title, family: r.family, tags: r.tags, license: "MIT AND CC0-1.0", credit: CREDIT, model: mesh(low),
-    levels: [{ model: mesh(await coarser(low, near, !!r.lock)), distance: r.distances[0] }, { model: mesh(await coarser(low, far, !!r.lock)), distance: r.distances[1] }], collision: r.collision, ...(r.data ? { data: r.data } : {}),
+    levels: [{ model: mesh(middle), distance: r.distances[0] }, { model: mesh(distant, pictures.material), distance: r.distances[1] }], collision: r.collision, ...(r.data ? { data: r.data } : {}),
   };
 }
 const dressed = (geometry: THREE.BufferGeometry, size: number, ground?: Ground) => { const m = new THREE.Mesh(geometry); weather(m, new Surroundings([m], size, ground)); return geometry; };
