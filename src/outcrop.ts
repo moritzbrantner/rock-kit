@@ -6,6 +6,7 @@ import { MeshBVH } from "three-mesh-bvh";
 import { type Outline, Rock } from "./fabric.ts";
 import { contour, keepBodies, subset } from "./mesh.ts";
 import { clamp, fbm, hash, noise, step } from "./noise.ts";
+import { toppling } from "./stand.ts";
 import type { Bedding } from "./strata.ts";
 import type { Style } from "./styles.ts";
 import { type Block, type Shape, sizeOf } from "./talus.ts";
@@ -82,7 +83,8 @@ export function outcrop(style: Style, bedding: Bedding, host: Host, options: Out
   const { seed = 1, cell = 0.16, at, size: [long, wide], height, bury = Math.max(0.6, height * 0.22) } = options;
   // A small outcrop has no room for the deep gaps of a cliff, or it would come apart.
   const f = style.fabric, small = clamp(Math.min(long, wide, height * 2) / 11, 0.25, 1), half = 0.5 + 0.5 * small;
-  const rock = new Rock({ ...f, spacing: [f.spacing[0], f.spacing[1] * half], setback: f.setback * half, fallen: [f.fallen[0], f.fallen[1] * half], recess: f.recess * small, round: f.round * half, crack: [f.crack[0] * half, f.crack[1]], master: f.master && [f.master[0] * 0.55, f.master[1] * 0.6 * small, f.master[2] * 0.7] }, bedding, { seed, cell });
+  const build = (turn: number) => new Rock({ ...f, spacing: [f.spacing[0], f.spacing[1] * half], setback: f.setback * half, fallen: [f.fallen[0], f.fallen[1] * half], recess: f.recess * small, round: f.round * half, crack: [f.crack[0] * half, f.crack[1]], master: f.master && [f.master[0] * 0.55, f.master[1] * 0.6 * small, f.master[2] * 0.7] }, bedding, { seed: seed + turn * 131, cell });
+  let rock = build(0);
   const up = new THREE.Vector3(...host.up(...at));
   // Along the strike of the beds, across it on the ground, and up from the ground.
   const strike = new THREE.Vector3(...bedding.axes[2] as [number, number, number]).projectOnPlane(up).normalize(), across = new THREE.Vector3().crossVectors(up, strike);
@@ -105,7 +107,16 @@ export function outcrop(style: Style, bedding: Bedding, host: Host, options: Out
   const slack = [0, 1, 2].map((i) => (i === 1 ? 1 : 0) * reach * Math.sqrt(1 - up.y * up.y));
   // A short high outcrop falls away steeply, and there the outline changes faster than the point moves.
   const steepest = Math.hypot(1, (height * 5) / long) + 0.3;
-  const whole = contour({ distance: (x, y, z) => rock.distance(outline, x, y, z), outline: (x, y, z) => outline(x, y, z) / steepest, reach: rock.reach }, { min: box.map(([low], i) => low - slack[i]) as [number, number, number], max: box.map(([, high], i) => high + slack[i]) as [number, number, number], cell });
+  // Seen from the outcrop, with its own up as up, take away what would tip over.
+  const M = new THREE.Matrix4().makeBasis(strike, up, across).setPosition(...at), local = M.clone().invert(), v = new THREE.Vector3(), spot = { min: [-long / 2 - 1.4, -bury, -wide / 2 - 1.4], max: [long / 2 + 1.4, height + 1.2, wide / 2 + 1.4], cell: Math.max(cell * 1.15, Math.cbrt((long + 2.8) * (wide + 2.8) * (height + bury + 1.2) / 60_000)) } satisfies Parameters<typeof toppling>[1];
+  const statics = (r: Rock) => toppling((a, h, b) => { v.set(a, h, b).applyMatrix4(M); return outline(v.x, v.y, v.z) > r.reach ? 1 : r.distance(outline, v.x, v.y, v.z); }, spot, (a, h, b) => { v.set(a, h, b).applyMatrix4(M); return host.above(v.x, v.y, v.z); });
+  // Where most of it would fall, the rock has cracked in other places.
+  let best = statics(rock);
+  for (let turn = 1; turn < 6 && best.stands < 0.8; turn++) {
+    const other = build(turn), next = statics(other);
+    if (next.stands > best.stands) [rock, best] = [other, next];
+  }
+  const whole = contour({ distance: (x, y, z) => { const d = rock.distance(outline, x, y, z); if (d > 0) return d; v.set(x, y, z).applyMatrix4(local); return Math.max(d, best.field(v.x, v.y, v.z)); }, outline: (x, y, z) => outline(x, y, z) / steepest, reach: rock.reach }, { min: box.map(([low], i) => low - slack[i]) as [number, number, number], max: box.map(([, high], i) => high + slack[i]) as [number, number, number], cell });
   const p = whole.attributes.position, depth = Float32Array.from({ length: p.count }, (_, i) => host.above(p.getX(i), p.getY(i), p.getZ(i)));
   const cut = subset(whole, (a, b, c) => Math.max(depth[a], depth[b], depth[c]) > -bury);
   const geometry = keepBodies(cut, 0.01, (x, y, z) => host.above(x, y, z) < -bury * 0.5);

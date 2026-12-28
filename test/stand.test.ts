@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { hanging } from "../src/coast.ts";
+import { hanging, toppling } from "../src/stand.ts";
 
 const box = (x: number, y: number, z: number, from: number[], to: number[]) => Math.max(from[0] - x, x - to[0], from[1] - y, y - to[1], from[2] - z, z - to[2]);
 
@@ -16,4 +16,15 @@ test("an arch keeps its roof, and a slab that hangs from it falls", () => {
   // The slab goes, with its own skin.
   for (const y of [1.6, 2, 3]) expect(falls(0.6, y, 0)).toBeGreaterThan(0);
   expect(falls(1.2, 2, 0)).toBeGreaterThan(0);
+});
+
+test("a stone that leans out too far or stands on a neck tips over", () => {
+  const region = { min: [-4, -1, -4] as [number, number, number], max: [4, 5, 4] as [number, number, number], cell: 0.2 }, ground = (_: number, y: number) => y;
+  const tower = (shift: number, foot: number) => toppling((x, y, z) => Math.min(box(x, y, z, [-foot, -1, -foot], [foot, 1.1, foot]), box(x, y, z, [shift - 1.5, 1, -1.5], [shift + 1.5, 3, 1.5])), region, ground).field;
+  expect(tower(0, 1)(0, 2, 0)).toBeLessThan(0);
+  expect(tower(0.4, 1)(0, 2, 0)).toBeLessThan(0);
+  expect(tower(1.3, 1)(1.3, 2, 0)).toBeGreaterThan(0);
+  expect(tower(0, 0.3)(0, 2, 0)).toBeGreaterThan(0);
+  // What is left of it stays.
+  expect(tower(1.3, 1)(0, 0.5, 0)).toBeLessThan(0);
 });

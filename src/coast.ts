@@ -5,6 +5,7 @@ import { type Outline, Rock } from "./fabric.ts";
 import { sheet, withGround } from "./ground.ts";
 import { contour, keepBodies } from "./mesh.ts";
 import { quarry } from "./heap.ts";
+import { hanging } from "./stand.ts";
 import { clamp, fbm, noise, step } from "./noise.ts";
 import { Bedding, Column, type Structure } from "./strata.ts";
 import type { Style } from "./styles.ts";
@@ -14,58 +15,6 @@ const blend = (a: number, b: number, k: number) => {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 };
-
-/**
- * Finds rock that is held only from above. Every layer rests on the one below it or reaches out sideways from rock
- * that does, as the roof of an arch. `reach` says how far out it may hold at a height. Below 0 the returned field leaves a place alone, above 0 it takes the rock away.
- */
-export function hanging(distance: Outline, region: { min: [number, number, number]; max: [number, number, number]; cell: number }, floor: (x: number, z: number) => number, reach: (y: number) => number = () => Infinity, stub = 0.45): Outline {
-  const { min, max, cell } = region, [nx, ny, nz] = [0, 1, 2].map((a) => Math.ceil((max[a] - min[a]) / cell) + 1), at = (i: number, j: number, k: number) => i + nx * (k + nz * j);
-  // 0 is air, 1 is rock that nothing holds yet, 2 is rock that stands.
-  const state = new Uint8Array(nx * ny * nz), out = new Float32Array(nx * ny * nz);
-  for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-    const x = min[0] + i * cell, y = min[1] + j * cell, z = min[2] + k * cell;
-    if (distance(x, y, z) > 0) continue;
-    // What leaves the region goes on outside it.
-    state[at(i, j, k)] = y < floor(x, z) + cell || i === 0 || k === 0 || i === nx - 1 || k === nz - 1 ? 2 : 1;
-  }
-  for (let j = 0; j < ny; j++) {
-    const queue: number[] = [], far = reach(min[1] + j * cell);
-    for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-      const n = at(i, j, k);
-      if (state[n] === 1 && j && state[at(i, j - 1, k)] === 2) { state[n] = 2; out[n] = out[at(i, j - 1, k)]; }
-      if (state[n] === 2) queue.push(n);
-    }
-    queue.sort((a, b) => out[a] - out[b]);
-    for (const n of queue) {
-      const i = n % nx, k = Math.floor(n / nx) % nz;
-      if (out[n] + cell > far) continue;
-      for (const [a, b] of [[i - 1, k], [i + 1, k], [i, k - 1], [i, k + 1]]) if (a >= 0 && b >= 0 && a < nx && b < nz && state[at(a, j, b)] === 1) { state[at(a, j, b)] = 2; out[at(a, j, b)] = out[n] + cell; queue.push(at(a, j, b)); }
-    }
-  }
-  // A short stub stays under the rock that holds it.
-  const keep = Math.round(stub / cell);
-  for (let j = ny - 2; j >= 0; j--) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-    if (state[at(i, j, k)] !== 1) continue;
-    for (let up = 1; up <= keep && j + up < ny; up++) if (state[at(i, j + up, k)] === 2) { state[at(i, j, k)] = 3; break; }
-  }
-  // Air beside what falls goes with it, so that no skin stays behind.
-  const field = new Float32Array(state.length).fill(-cell);
-  for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-    if (state[at(i, j, k)] !== 1) continue;
-    for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
-      const [p, q, r] = [i + a, j + b, k + c];
-      if (p >= 0 && q >= 0 && r >= 0 && p < nx && q < ny && r < nz && state[at(p, q, r)] < 2) field[at(p, q, r)] = cell;
-    }
-  }
-  return (x, y, z) => {
-    const u = (x - min[0]) / cell, v = (y - min[1]) / cell, w = (z - min[2]) / cell;
-    if (u < 0 || v < 0 || w < 0 || u >= nx - 1 || v >= ny - 1 || w >= nz - 1) return -cell;
-    const i = Math.floor(u), j = Math.floor(v), k = Math.floor(w), a = u - i, b = v - j, c = w - k;
-    const row = (jj: number, kk: number) => field[at(i, jj, kk)] * (1 - a) + field[at(i + 1, jj, kk)] * a;
-    return (row(j, k) * (1 - b) + row(j + 1, k) * b) * (1 - c) + (row(j, k + 1) * (1 - b) + row(j + 1, k + 1) * b) * c;
-  };
-}
 
 export type CoastOptions = { seed?: number; cell?: number; structure?: Partial<Structure> };
 
