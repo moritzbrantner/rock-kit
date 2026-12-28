@@ -1,0 +1,58 @@
+{
+  "name": "rock-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rocks, cliffs, talus and caves that follow geology, in five kinds of rock",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p . && bun test",
+    "all": "asset-kit all",
+    "serve": "asset-kit serve"
+  },
+  "dependencies": {
+    "@moritzbrantner/asset-kit-core": "git+https://github.com/moritzbrantner/asset-kit-core.git#964c9f35a85c96c7db60c466c90ee6831611bec0",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "0.188.0",
+    "three-mesh-bvh": "^0.10.1",
+    "watlas": "^1.0.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  },
+  "exports": {
+    "./bake": "./src/bake.ts",
+    "./cave": "./src/cave.ts",
+    "./cliff": "./src/cliff.ts",
+    "./coast": "./src/coast.ts",
+    "./fabric": "./src/fabric.ts",
+    "./forms": "./src/forms.ts",
+    "./ground": "./src/ground.ts",
+    "./heap": "./src/heap.ts",
+    "./material": "./src/material.ts",
+    "./mesh": "./src/mesh.ts",
+    "./mirror": "./src/mirror.ts",
+    "./modules": "./src/modules.ts",
+    "./noise": "./src/noise.ts",
+    "./outcrop": "./src/outcrop.ts",
+    "./sea": "./src/sea.ts",
+    "./stone": "./src/stone.ts",
+    "./strata": "./src/strata.ts",
+    "./styles": "./src/styles.ts",
+    "./surface": "./src/surface.ts",
+    "./talus": "./src/talus.ts",
+    "./weather": "./src/weather.ts"
+  },
+  "files": [
+    "src",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moritzbrantner/rock-kit.git"
+  }
+}
