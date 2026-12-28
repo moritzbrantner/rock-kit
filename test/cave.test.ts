@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Cave, stalactiteRadius, windingCave } from "../src/cave.ts";
-import { style } from "../src/styles.ts";
+import { Cave, caveKinds, caveModule, stalactiteRadius, windingCave } from "../src/cave.ts";
+import { style, styles } from "../src/styles.ts";
 
 const caves = [[3, "limestone", 1.6], [8, "sandstone", 2.4]].map(([seed, id, width]) => new Cave(style(id as string), windingCave(seed as number, { width: width as number, rooms: 2, cell: 0.26, dripstone: 1.2 })));
 
@@ -57,6 +57,12 @@ describe("caves", () => {
       }
     });
   }
+  test("in a module, nothing hangs in a door or beyond it", () => {
+    for (const kind of caveKinds) {
+      const cave = new Cave(styles[0], caveModule(kind)), places = [...cave.drips.map((d) => [d.x, d.z]), ...cave.flows.flatMap((f) => f.rows.map((r) => [r.at[0], r.at[2]]))];
+      for (const { at, out } of cave.spec.openings!) for (const [x, z] of places) expect((x - at[0]) * out[0] + (z - at[2]) * out[1]).toBeLessThan(-0.4);
+    }
+  });
   test("stalactites have the shape that all of them grow towards", () => {
     for (const a of [0.002, 0.01]) for (const h of [0.2, 0.8, 1.5]) {
       const r = stalactiteRadius(h, a) / a;

@@ -6,6 +6,7 @@ import { groundMaterial, sheet, withGround } from "../src/ground.ts";
 import { heap, quarry } from "../src/heap.ts";
 import { type RockMaterial, rockMaterial, usualWeather, weatheredMaterial } from "../src/material.ts";
 import { contour, subset } from "../src/mesh.ts";
+import { MODULE } from "../src/modules.ts";
 import { clamp, fbm, hash, mix, noise, step } from "../src/noise.ts";
 import { type Host, litter, meshHost, outcrop, type Outcrop, sites, terrainHost } from "../src/outcrop.ts";
 import { sea } from "../src/sea.ts";
@@ -251,7 +252,7 @@ const weathering: ShowScene = {
   id: "weather", title: "Weather", text: "One rule for every rock: the shape says where rain runs, where water stays and what the sky reaches. The rock on the left was made here, the one on the right is from another library.",
   mood: "day", ground: "none", camera: { position: [0.6, 2.9, 12.4], target: [0.3, 1.45, 0], fov: 42 },
   controls: [
-    { ...styleChoice, value: "granite" },
+    { ...styleChoice, value: "limestone" },
     { key: "rain", label: "Rain streaks", type: "range", min: 0, max: 1, step: 0.02, value: 0.7, live: true },
     { key: "lichen", label: "Lichen", type: "range", min: 0, max: 1, step: 0.02, value: 0.55, live: true },
     { key: "moss", label: "Moss", type: "range", min: 0, max: 1, step: 0.02, value: 0.7, live: true },
@@ -259,7 +260,7 @@ const weathering: ShowScene = {
     { key: "wet", label: "Just rained", type: "range", min: 0, max: 1, step: 0.02, value: 0, live: true },
     { key: "water", label: "Water line", type: "range", min: -1, max: 2.5, step: 0.05, value: -1, unit: "m", live: true },
     { key: "light", label: "Sunny side", type: "range", min: 0, max: 360, step: 5, value: 60, unit: "°", live: true },
-    { key: "seed", label: "Seed", type: "seed", value: 3 },
+    { key: "seed", label: "Seed", type: "seed", value: 2 },
   ],
   async build(stage, v) {
     const s = style(String(v.style)), photos = await photographs(stage, [...rockNames(s.id), "turf", "silt", "scree"]), root = new THREE.Group(), materials: RockMaterial[] = [];
@@ -313,4 +314,39 @@ const kinds: ShowScene = {
     return { object: root };
   },
 };
-export const scenes = [strata, outcrops, fall, cave, weathering, kinds];
+/** Bottom and top of each column, from left to right. */
+const plan = [["wall-b", "top"], ["door", "top"], ["wall", "top"], ["inner", "inner-top"], ["outer", "outer-top"], ["wall", "top"]];
+const modules: ShowScene = {
+  id: "modules", title: "Modules", text: "These are the finished files a game loads, with their own pictures and no shader of this kit. Any rim fits any other. Pull them apart to see how they are cut.",
+  mood: "day", ground: "none", camera: { position: [5, 6.5, 30], target: [14, 5, 2], fov: 46 },
+  controls: [
+    { key: "style", label: "Rock", type: "choice", options: ["limestone", "sandstone", "basalt"].map((id) => ({ value: id, label: style(id).title })), value: "limestone" },
+    { key: "level", label: "Level of detail", type: "choice", options: [{ value: "lod0", label: "Near" }, { value: "lod1", label: "Middle" }, { value: "lod2", label: "Far" }], value: "lod0" },
+    { key: "apart", label: "Pull apart", type: "range", min: 0, max: 3, step: 0.05, value: 0, unit: "m", live: true },
+  ],
+  async build(stage, v) {
+    const root = new THREE.Group(), photos = await photographs(stage, ["turf", "scree"]), level = String(v.level), placed: { object: THREE.Object3D; at(gap: number): THREE.Matrix4 }[] = [];
+    const load = async (key: string) => { const { scene } = await stage.load(key, level); scene.matrixAutoUpdate = false; root.add(scene); return scene; };
+    const steps: { position: [number, number, number]; yaw: number }[] = [], columnAt = (column: number, gap: number) => steps.slice(0, column).reduce((m, { position: [x, y, z], yaw }) => m.multiply(new THREE.Matrix4().makeTranslation(x + gap, y, z)).multiply(new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(yaw))), new THREE.Matrix4());
+    for (const [column, kinds] of plan.entries()) {
+      for (const [row, kind] of kinds.entries()) placed.push({ object: await load(`${v.style}-cliff-${kind}`), at: (gap) => columnAt(column, gap).multiply(new THREE.Matrix4().makeTranslation(0, row * (MODULE + gap), 0)) });
+      steps.push((stage.piece(`${v.style}-cliff-${kinds[0]}`).data as { next: (typeof steps)[number] }).next);
+    }
+    // Two parts of a cave go on behind the door.
+    const door = (stage.piece(`${v.style}-cliff-door`).data as { door: { position: number[] } }).door.position, inside = await load("limestone-cave-straight"), end = await load("limestone-cave-end"), quarter = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+    placed.push({ object: inside, at: (gap) => columnAt(1, gap).multiply(new THREE.Matrix4().makeTranslation(door[0], 0, door[2] - 3 - gap)).multiply(quarter) }, { object: end, at: (gap) => columnAt(1, gap).multiply(new THREE.Matrix4().makeTranslation(door[0], 0, door[2] - 9 - 2 * gap)).multiply(quarter) });
+    const lamp = new THREE.PointLight("#ffb066", 30, 14, 1.4);
+    root.add(lamp);
+    const land = mesh(sheet((x, z) => 0.02 + fbm(x * 0.12, 0, z * 0.12, 6, 3) * 0.4 * step(2, 12, z), { x: [-60, 70], z: [-4.6, 60], cell: 0.5 }, (x, z) => step(3.5, 0.5, z + noise(x * 0.4, 0, z * 0.4, 3) * 2)), groundMaterial(photos("turf"), { second: photos("scree") }), "ground");
+    land.receiveShadow = land.userData.guide = true;
+    root.add(land);
+    const set = (next: Record<string, unknown>) => {
+      const gap = Number(next.apart);
+      for (const { object, at } of placed) { object.matrix.copy(at(gap)); object.matrixWorldNeedsUpdate = true; }
+      lamp.position.set(door[0], 2, door[2] - 3).applyMatrix4(columnAt(1, gap));
+    };
+    set(v);
+    return { object: root, set };
+  },
+};
+export const scenes = [strata, outcrops, fall, cave, modules, weathering, kinds];

@@ -84,20 +84,20 @@ async function skin(geometry: THREE.BufferGeometry, triangles: number, lock = fa
   const g = await simplify(geometry, triangles, lock, 0.2), p = g.attributes.position, index = g.index!.array;
   return { mesh: { vertices: Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)].map((n) => Math.round(n * 1000) / 1000)), triangles: Array.from({ length: index.length / 3 }, (_, i) => [index[i * 3], index[i * 3 + 1], index[i * 3 + 2]]) } };
 }
-/** Fewer triangles of a mesh that already has its coordinates. It keeps its pictures. */
+/** Fewer triangles of a mesh that already has its coordinates. It keeps its pictures. `Permissive` lets the seams of the pictures move, or half of the triangles could never go. */
 async function coarser(low: THREE.BufferGeometry, share: number, lock: boolean): Promise<THREE.BufferGeometry> {
   const { MeshoptSimplifier } = await import("meshoptimizer");
   await MeshoptSimplifier.ready;
   const index = Uint32Array.from(low.index!.array), uv = low.attributes.uv.array as Float32Array, normal = low.attributes.normal.array as Float32Array, count = low.attributes.position.count, extra = new Float32Array(count * 5);
   for (let i = 0; i < count; i++) extra.set([uv[i * 2], uv[i * 2 + 1], normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]], i * 5);
-  const [next] = MeshoptSimplifier.simplifyWithAttributes(index, low.attributes.position.array as Float32Array, 3, extra, 5, [0.6, 0.6, 0.25, 0.25, 0.25], null, Math.round((index.length / 3) * share) * 3, 0.4, lock ? ["LockBorder"] : ["Prune"]), g = low.clone();
+  const [next] = MeshoptSimplifier.simplifyWithAttributes(index, low.attributes.position.array as Float32Array, 3, extra, 5, [0.6, 0.6, 0.25, 0.25, 0.25], null, Math.round((index.length / 3) * share) * 3, 0.4, ["Permissive", "Prune", ...(lock ? ["LockBorder" as const] : [])]), g = low.clone();
   g.setIndex(new THREE.BufferAttribute(next, 1));
   return subset(g, () => true);
 }
 
 type Recipe = { key: string; title: string; family: string; tags: string[]; fine: THREE.BufferGeometry; look: Look; size: number; triangles: number; collision: MadePiece["collision"]; lock?: boolean; data?: Record<string, unknown>; distances: [number, number]; shares?: [number, number]; error?: number };
 async function finish(r: Recipe): Promise<MadePiece> {
-  const start = performance.now(), low = await unwrap(await simplify(r.fine, r.triangles, r.lock, r.error ?? 0.03), r.size), { material, filled } = await bake(low, r.fine, r.look, { size: r.size, name: r.key, quality: 72 });
+  const start = performance.now(), low = await unwrap(await simplify(r.fine, r.triangles, r.lock, r.error ?? 0.03), r.size), { material, filled } = await bake(low, r.fine, r.look, { size: r.size, name: r.key, quality: 68 });
   const mesh = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, material); m.name = r.key; return m; }, [near, far] = r.shares ?? [0.3, 0.08];
   console.log(`${r.key}: ${r.fine.index!.count / 3} to ${low.index!.count / 3} triangles, ${(filled * 100).toFixed(0)} % of ${r.size}, ${((performance.now() - start) / 1000).toFixed(0)} s`);
   return {

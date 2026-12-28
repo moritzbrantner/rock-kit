@@ -11,7 +11,7 @@ Rocks, cliffs, scree and caves that follow geology. The ground is a pile of beds
 | System | What you can rely on |
 | --- | --- |
 | **Beds** (`strata`, `fabric`) | Tilt, folds and faults are one field that every rock samples. Joints split each bed into blocks, or a lava flow into columns. A block that broke from a cliff shows the bed it came from. |
-| **Outcrops** (`outcrop`) | Bedrock breaks through a height function or any closed mesh. Its ledges follow the beds and not the slope. It reaches into the ground, the ground banks up against it, and no part of it floats. |
+| **Outcrops** (`outcrop`) | Bedrock breaks through a height function or any closed mesh. Its ledges follow the beds and not the slope. It reaches into the ground, the ground banks up against it, and no part of it floats or would tip over. |
 | **Rockfall** (`talus`, `heap`) | Fine debris slides out to its angle of repose. Blocks settle on what lies there, each held on all sides of its middle. Sizes follow a power law, and large blocks lie farther out. The same seed gives the same heap. |
 | **Caves** (`cave`) | Rooms and passages with a route of a width you choose that stays clear. Stalactites hang where joints cross the roof, stalagmites stand under them, and frozen falls run down wet walls. `floor`, `ceiling`, `stands` and `grid` answer the questions of a game. |
 | **Weather** (`weather`, `material`) | Rain, lichen, moss, snow and the tide line come from the shape: what the sky reaches, where water runs and where it stays. It works on any mesh, also on a scan that keeps its own pictures. |
@@ -23,6 +23,12 @@ Rocks, cliffs, scree and caves that follow geology. The ground is a pile of beds
 ![The five kinds of rock](docs/kinds.jpg)
 
 **Limestone** has thick pale beds, rills and open joints. **Sandstone** has hard red ledges over crumbling shale. **Granite** has no beds, and water rounds its blocks into cushions. **Basalt** cooled into six-sided columns. **Slate** splits into steep blades.
+
+## In a cave
+
+![A cave with dripstone, lit by a lantern, and daylight in the room behind](docs/cave.jpg)
+
+The route stays clear at the width you ask for, so a game can send anybody through it.
 
 ## Use the pieces
 
@@ -70,7 +76,8 @@ Add one entry to `src/styles.ts`: its beds, how it breaks, how loose blocks look
 - The seam of two modules is exact at full detail and at every level, but only between modules of the same level.
 - Inside a cliff the beds of two outer corner faces meet as they would in rock that lies flat. Slate modules therefore lean 45° on both sides of a corner.
 - Rockfall is settled block by block and not simulated. Blocks do not push each other.
-- Baked files hold about 2 to 4 mm per pixel for boulders and 5 to 8 mm for cliffs. Blend in a `photograph-…` close up.
+- Baked files are sharp from a few metres away. Blend in a `photograph-…` close up.
+- The archive holds cliff modules of limestone, sandstone and basalt, and cave modules of limestone. `scripts/pieces.ts` bakes the others.
 - Baked weather does not change. Use the material for snow or tides that move.
 
 ## Build it

@@ -261,7 +261,7 @@ export class Cave {
       if (hash(i, seed, 84) < 0.5 * amount) spots.push([at[0] + (hash(i, seed, 85) - 0.5) * 3, at[2] + (hash(i, seed, 86) - 0.5) * 3, hash(i, seed, 87)]);
     });
     for (const [x, z, chance] of spots) {
-      const ceiling = this.ceiling(x, z);
+      const ceiling = this.inside(x, z, 0.5) ? this.ceiling(x, z) : undefined;
       if (ceiling === undefined) continue;
       const floor = this.floor(x, z), gap = ceiling - floor;
       // A ragged edge just below the ceiling would leave the stalactite inside the rock.
@@ -295,6 +295,11 @@ export class Cave {
     }
   }
 
+  /** Nothing may hang in a door or beyond it, because the next module begins there. */
+  private inside(x: number, z: number, room: number): boolean {
+    return (this.spec.openings ?? []).every(({ at, out }) => (x - at[0]) * out[0] + (z - at[2]) * out[1] < -room);
+  }
+
   /** Find wet places on the walls, and follow the water down them. */
   private run(amount: number) {
     const { rooms, seed } = this.spec, starts: { x: number; z: number; way: number; top: number }[] = [];
@@ -326,6 +331,7 @@ export class Cave {
         if (y < this.floor(x, z) - 0.05) break;
       }
       if (rows.length < 7 || rows.at(-1)!.at[1] > this.floor(rows.at(-1)!.at[0], rows.at(-1)!.at[2]) + 0.1) continue;
+      if (!rows.every((r) => this.inside(r.at[0], r.at[2], r.half + 0.2))) continue;
       if (rows.some((r) => this.offRoute(r.at[0], r.at[2]) < this.width / 2 + 0.35 + r.bulge + r.half * 0.5)) continue;
       if (this.flows.some((f) => Math.hypot(f.rows[0].at[0] - rows[0].at[0], f.rows[0].at[2] - rows[0].at[2]) < 1.6)) continue;
       this.flows.push({ rows, seed: i });
