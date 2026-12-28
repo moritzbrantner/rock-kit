@@ -210,8 +210,8 @@ async function* drips(): AsyncGenerator<MadePiece> {
   const s = dripstoneStyle, photos = await pictures(["flowstone", "moss", "lichen"]), bedding = new Bedding(s.structure, new Column(s.beds, 1)), look = surface(s, bedding, photos, { ...usualWeather(s), wet: 0.35 }, 0.004), one: Look = (p, q, n, ...w) => look(p, q, n, w[0], w[1], w[2], w[3]), r = (i: number, k: number) => hash(i, k, 7, 131);
   const cluster = (count: number, wide: number, make: (i: number, k: number) => THREE.BufferGeometry) => mergeGeometries(Array.from({ length: count }, (_, i) => { const a = i * 2.4, d = Math.sqrt(i / count) * wide; return make(i, 1 - 0.8 * Math.sqrt(i / count)).translate(Math.cos(a) * d + (r(i, 1) - 0.5) * 0.1, 0, Math.sin(a) * d + (r(i, 2) - 0.5) * 0.1); }));
   const pieces: [string, string, THREE.BufferGeometry, number, Record<string, unknown>][] = [
-    ["stalactites", "Stalactites", cluster(13, 0.75, (i, k) => stalactite(0.03 + 0.1 * k, 0.16 + 1.25 * k * (0.5 + r(i, 3)), i)), 2600, { hangsFrom: [0, 0, 0] }],
-    ["stalactite", "Single stalactite", stalactite(0.11, 1.1, 3), 700, { hangsFrom: [0, 0, 0] }],
+    ["stalactites", "Stalactites", cluster(13, 0.75, (i, k) => stalactite(0.03 + 0.1 * k, 0.16 + 1.25 * k * (0.5 + r(i, 3)), i, true)), 2600, { hangsFrom: [0, 0, 0] }],
+    ["stalactite", "Single stalactite", stalactite(0.11, 1.1, 3, true), 700, { hangsFrom: [0, 0, 0] }],
     ["stalagmites", "Stalagmites", cluster(9, 0.8, (i, k) => stalagmite(0.06 + 0.15 * k, 0.12 + 0.95 * k * (0.5 + r(i, 4)), i)), 2400, {}],
     ["column", "Dripstone column", column(0.24, 3.2, 5), 1500, { height: 3.2 }],
   ];

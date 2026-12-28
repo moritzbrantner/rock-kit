@@ -198,7 +198,7 @@ const cave: ShowScene = {
     });
     // A lantern by the way in, and daylight that falls through a hole in the last roof.
     const lights: THREE.Object3D[] = [], warm = (x: number, y: number, z: number, power: number) => {
-      const l = new THREE.PointLight("#ffb066", power, 30, 1.8);
+      const l = new THREE.PointLight("#ffb066", power, 30, 1.3);
       l.position.set(x, y, z);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
@@ -207,10 +207,12 @@ const cave: ShowScene = {
       lights.push(l);
     };
     made.spec.rooms.forEach((r, i) => {
-      const { pool } = r, x = pool ? mix(r.at[0], pool.x, -0.75) : r.at[0] + r.radius[0] * 0.4, z = pool ? mix(r.at[2], pool.z, -0.75) : r.at[2];
-      if (i % 2 === 0) warm(x, made.floor(x, z) + 1.6, z, 42);
+      // The lantern stands where the stone around it is farthest away.
+      const free = (x: number, z: number) => Math.min(made.stands(x, z, 0.3) ? 9 : 0, ...made.drips.filter((d) => d.joined || d.up > 0.5).map((d) => Math.hypot(d.x - x, d.z - z) - d.radius));
+      const [x, z] = Array.from({ length: 40 }, (_, k) => { const a = k * 2.4, d = Math.sqrt(k / 40) * 0.6; return [r.at[0] + Math.cos(a) * d * r.radius[0], r.at[2] + Math.sin(a) * d * r.radius[1]]; }).reduce((best, p) => (free(p[0], p[1]) > free(best[0], best[1]) ? p : best));
+      if (i % 2 === 0) warm(x, made.floor(x, z) + 1.7, z, 20);
       else {
-        const top = (made.ceiling(r.at[0], r.at[2]) ?? r.at[1] + r.height) - 0.5, beam = new THREE.SpotLight("#9cc4ff", 1100, 40, 0.75, 0.7, 1.7);
+        const top = (made.ceiling(r.at[0], r.at[2]) ?? r.at[1] + r.height) - 0.5, beam = new THREE.SpotLight("#9cc4ff", 420, 40, 0.75, 0.7, 1.7);
         beam.position.set(r.at[0], top, r.at[2]);
         beam.target.position.set(r.at[0] - 0.6, r.at[1], r.at[2] + 0.8);
         beam.castShadow = true;
@@ -222,7 +224,7 @@ const cave: ShowScene = {
       }
     });
     const third = made.route[Math.floor(made.route.length * 0.16)].at;
-    warm(third[0] - 0.4, third[1] + 1.9, third[2], 13);
+    warm(third[0] - 0.4, third[1] + 1.9, third[2], 7);
     root.add(...lights);
     if (v.view === "plan") {
       // The roof comes off: everything higher than a head above the floor.
@@ -247,17 +249,17 @@ const cave: ShowScene = {
 
 const weathering: ShowScene = {
   id: "weather", title: "Weather", text: "One rule for every rock: the shape says where rain runs, where water stays and what the sky reaches. The rock on the left was made here, the one on the right is from another library.",
-  mood: "overcast", ground: "none", camera: { position: [0.6, 2.9, 12.4], target: [0.3, 1.45, 0], fov: 42 },
+  mood: "day", ground: "none", camera: { position: [0.6, 2.9, 12.4], target: [0.3, 1.45, 0], fov: 42 },
   controls: [
     { ...styleChoice, value: "granite" },
-    { key: "rain", label: "Rain streaks", type: "range", min: 0, max: 1, step: 0.02, value: 0.6, live: true },
+    { key: "rain", label: "Rain streaks", type: "range", min: 0, max: 1, step: 0.02, value: 0.7, live: true },
     { key: "lichen", label: "Lichen", type: "range", min: 0, max: 1, step: 0.02, value: 0.55, live: true },
     { key: "moss", label: "Moss", type: "range", min: 0, max: 1, step: 0.02, value: 0.6, live: true },
     { key: "snow", label: "Snow", type: "range", min: 0, max: 1, step: 0.02, value: 0, live: true },
     { key: "wet", label: "Just rained", type: "range", min: 0, max: 1, step: 0.02, value: 0, live: true },
     { key: "water", label: "Water line", type: "range", min: -1, max: 2.5, step: 0.05, value: -1, unit: "m", live: true },
     { key: "light", label: "Sunny side", type: "range", min: 0, max: 360, step: 5, value: 60, unit: "°", live: true },
-    { key: "seed", label: "Seed", type: "seed", value: 11 },
+    { key: "seed", label: "Seed", type: "seed", value: 3 },
   ],
   async build(stage, v) {
     const s = style(String(v.style)), photos = await photographs(stage, [...rockNames(s.id), "turf", "silt", "scree"]), root = new THREE.Group(), materials: RockMaterial[] = [];
@@ -280,7 +282,7 @@ const weathering: ShowScene = {
     const around = new Surroundings([here, there], 0.25, () => 0);
     root.add(weather(here, around), there);
     for (const m of there.children) weather(m as THREE.Mesh, around);
-    const roll = (x: number, z: number) => fbm(x * 0.14, 0, z * 0.14, 9, 3) * 0.25 * step(3, 9, Math.hypot(x, z)), land = mesh(sheet((x, z) => roll(x, z) + out.bank(x, 0, z) - 0.02, { x: [-60, 60], z: [-60, 60], cell: 0.4 }, (x, z) => clamp(0.42 + fbm(x * 0.3, 2, z * 0.3, 12, 4) * 1.5 + skirt(out.bank(x, 0, z), x, 0, z, 3))), groundMaterial(photos("turf"), { second: photos("scree"), secondTint: "#b9b2a4" }), "ground");
+    const roll = (x: number, z: number) => fbm(x * 0.14, 0, z * 0.14, 9, 3) * 0.25 * step(3, 9, Math.hypot(x, z)), land = mesh(sheet((x, z) => roll(x, z) + out.bank(x, 0, z) - 0.02, { x: [-60, 60], z: [-60, 60], cell: 0.4 }, (x, z) => clamp(fbm(x * 0.21, 2, z * 0.21, 12, 4) * 1.6 - 0.12 + skirt(out.bank(x, 0, z), x, 0, z, 3))), groundMaterial(photos("turf"), { second: photos("scree"), secondTint: "#b9b2a4" }), "ground");
     land.receiveShadow = land.userData.guide = true;
     root.add(land);
     const set = (next: Record<string, unknown>) => { for (const m of materials) m.rock.set({ rain: Number(next.rain), lichen: Number(next.lichen), moss: Number(next.moss), snow: Number(next.snow), wet: Number(next.wet), water: Number(next.water) <= -0.99 ? -1e4 : Number(next.water), tide: 0.5, light: Number(next.light) }); };

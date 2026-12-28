@@ -270,7 +270,7 @@ export class Cave {
       const joint = Math.exp(-this.rock.block(x, ceiling + 0.12, z).wall / 0.16), wet = step(-0.15, 0.5, noise(x * 0.35, 0, z * 0.35, seed + 88));
       const rate = (0.15 + 0.85 * joint) * (0.3 + 0.7 * wet);
       if (chance > rate * 1.1) continue;
-      let down = Math.min(gap * 0.72, (0.12 + 1.9 * rate * chance ** 0.35 * hash(Math.floor(x * 97), Math.floor(z * 89), seed)) * Math.sqrt(gap / 3)), up = down * (0.45 + 0.4 * hash(Math.floor(x * 83), seed, 5));
+      let down = Math.min(gap * 0.72, (0.12 + 1.9 * rate * chance ** 0.35 * hash(Math.floor(x * 97), Math.floor(z * 89), seed)) * Math.sqrt(gap / 3)), up = down * (0.25 + 1.1 * hash(Math.floor(x * 83), seed, 5) ** 2);
       let radius = 0.035 + 0.1 * down ** 0.8, joined = false;
       const near = this.offRoute(x, z) - this.width / 2 - 0.2;
       if (near < radius * 1.6 + 0.12) {
@@ -358,7 +358,7 @@ export class Cave {
       if (d.joined) parts.push(column(d.radius, d.ceiling - d.floor, i).translate(d.x, d.floor, d.z));
       else {
         parts.push(stalactite(d.radius, d.down, i).translate(d.x, d.ceiling, d.z));
-        if (d.up) parts.push(stalagmite(d.radius * 1.35, d.up, i).translate(d.x, d.floor, d.z));
+        if (d.up) parts.push(stalagmite(d.radius * (1 + 0.55 * hash(i, 97)), d.up, i).translate(d.x, d.floor, d.z));
       }
     }
     for (const flow of this.flows) parts.push(cascade(flow));
@@ -432,7 +432,8 @@ export function stalactiteRadius(height: number, scale: number): number {
   }
   return (low + high) / 2;
 }
-export function stalactite(radius: number, length: number, seed = 0): THREE.BufferGeometry {
+/** With `closed`, the end above the ceiling has a lid, for a piece that somebody may see from above. */
+export function stalactite(radius: number, length: number, seed = 0, closed = false): THREE.BufferGeometry {
   // Find the scale whose curve has this radius at this height.
   let low = 1e-6, high = radius;
   for (let i = 0; i < 40; i++) {
@@ -440,10 +441,11 @@ export function stalactite(radius: number, length: number, seed = 0): THREE.Buff
     if (stalactiteRadius(length, middle) > radius) high = middle;
     else low = middle;
   }
-  const n = Math.max(6, Math.min(22, Math.round(length / 0.07))), rings: [number, number][] = [[radius * 1.45, 0.1], [radius * 1.12, -length * 0.02]];
+  const n = Math.max(6, Math.min(22, Math.round(length / 0.07))), rings: [number, number][] = [...(closed ? [[1e-4, 0.12] as [number, number]] : []), [radius * 1.45, 0.1], [radius * 1.12, -length * 0.02]];
   for (let i = 1; i <= n; i++) {
-    const t = i / n;
-    rings.push([i === n ? 1e-4 : Math.max(0.008, stalactiteRadius(length * (1 - t), low)), -length * t]);
+    // The last rings lie closer together, so that the tip is round. Water that paused left a collar here and there.
+    const t = 1 - (1 - i / n) ** 1.5, collar = 1 + 0.12 * (hash(i, seed, 89) - 0.5);
+    rings.push([i === n ? 1e-4 : Math.max(0.008, stalactiteRadius(length * (1 - t), low) * collar), -length * t]);
   }
   return turned(rings, seed, 0.05);
 }
@@ -451,7 +453,7 @@ export function stalactite(radius: number, length: number, seed = 0): THREE.Buff
 export function stalagmite(radius: number, length: number, seed = 0): THREE.BufferGeometry {
   const n = Math.max(6, Math.min(20, Math.round(length / 0.08))), rings: [number, number][] = [];
   for (let i = n; i >= 0; i--) {
-    const t = i / n;
+    const t = 1 - (1 - i / n) ** 1.8;
     rings.push([i === n ? 1e-4 : radius * (0.5 + 0.5 * (1 - t) ** 1.4) * Math.sqrt(1 - t ** 6), length * t]);
   }
   return turned([...rings, [radius * 1.5, -0.1]], seed + 50, 0.07);
