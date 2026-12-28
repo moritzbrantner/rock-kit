@@ -1,0 +1,189 @@
+[
+ {
+  "name": "limestone-face",
+  "span": 2.0,
+  "page": "https://ambientcg.com/a/Rock023",
+  "sha256": "8793a32778c79cd62eb26a200c85b3747d119e7c570a7318bd124fb8342a7b04",
+  "mean": [
+   0.42,
+   0.405,
+   0.37
+  ]
+ },
+ {
+  "name": "limestone-plane",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/rock_boulder_dry",
+  "sha256": "20f653a42fb24f42aa40641663070d578678da49af18cc1049dbdd4ed8679f3c",
+  "mean": [
+   0.44,
+   0.425,
+   0.385
+  ]
+ },
+ {
+  "name": "sandstone-face",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/cliff_side",
+  "sha256": "5c6858541108fc34e5726ecf4d8d942d6301155c489e7341619260f2909570c5",
+  "mean": [
+   0.36,
+   0.155,
+   0.072
+  ]
+ },
+ {
+  "name": "sandstone-plane",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/worn_rock_natural_01",
+  "sha256": "ef6c74732c61974c5df7f0f7185e7d6a97308198bf10aec7a0e95e953a617d9e",
+  "mean": [
+   0.37,
+   0.1699,
+   0.085
+  ]
+ },
+ {
+  "name": "granite-face",
+  "span": 1.5,
+  "page": "https://ambientcg.com/a/Rock005",
+  "sha256": "02020a67e821c4ff5e8afd49b795e5d93fdf344ac434076a5826152c8816aeb3",
+  "mean": [
+   0.35,
+   0.325,
+   0.3
+  ]
+ },
+ {
+  "name": "granite-plane",
+  "span": 2.0,
+  "page": "https://ambientcg.com/a/Rock043L",
+  "sha256": "9e12bfe61f1ec7f17c703c05d03d4771f3c4a6669dce83ae3eeedba3f7d0c230",
+  "mean": [
+   0.3599,
+   0.34,
+   0.315
+  ]
+ },
+ {
+  "name": "basalt-face",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/dark_rock",
+  "sha256": "7e1148b1749b2200de463b943d4c8994bb24467c96418aa3c283bf65c30e7300",
+  "mean": [
+   0.0621,
+   0.0621,
+   0.066
+  ]
+ },
+ {
+  "name": "basalt-plane",
+  "span": 2.0,
+  "page": "https://ambientcg.com/a/Rock050",
+  "sha256": "c4c6ca085ad782c402263118f4e45b0b61498542d38a3078c519cdc15a688f1f",
+  "mean": [
+   0.085,
+   0.08,
+   0.08
+  ]
+ },
+ {
+  "name": "slate-face",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/lichen_rock",
+  "sha256": "780128a5757920a7e30c50042e8975e8333ef4ae5809b30bb5be6a2f9fec3ec5",
+  "mean": [
+   0.095,
+   0.108,
+   0.125
+  ]
+ },
+ {
+  "name": "slate-plane",
+  "span": 2.0,
+  "page": "https://ambientcg.com/a/Rock041",
+  "sha256": "e47df5417abdd72456b86c95d948222e4b5c8116ef6698f2735503e9b61932e3",
+  "mean": [
+   0.105,
+   0.118,
+   0.135
+  ]
+ },
+ {
+  "name": "moss",
+  "span": 1.0,
+  "page": "https://ambientcg.com/a/Moss002",
+  "sha256": "727d4e3134f604837c2e11aa3bf12417a022d3c668a6d7339efa572fdbb056bb",
+  "mean": [
+   0.075,
+   0.1,
+   0.018
+  ]
+ },
+ {
+  "name": "lichen",
+  "span": 1.5,
+  "page": "https://ambientcg.com/a/Rock046S",
+  "sha256": "14eb5333f86da47ae85f3fb3cd6c6f201f37bfb39258d2777f50032328828e81",
+  "mean": [
+   0.3206,
+   0.3098,
+   0.2437
+  ]
+ },
+ {
+  "name": "sand",
+  "span": 4.0,
+  "page": "https://polyhaven.com/a/coast_sand_04",
+  "sha256": "2a016af5b70e86124cbfe044aff71367dac8884ec013f9ffdae1878b329f295c",
+  "mean": [
+   0.1171,
+   0.0914,
+   0.0523
+  ]
+ },
+ {
+  "name": "scree",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/gray_rocks",
+  "sha256": "4c3b6fada26a9b564ca110ad47bca5921eceefc611d970159ce559c3c50728a0",
+  "mean": [
+   0.2006,
+   0.1759,
+   0.1377
+  ]
+ },
+ {
+  "name": "turf",
+  "span": 6.0,
+  "page": "https://polyhaven.com/a/aerial_grass_rock",
+  "sha256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d",
+  "mean": [
+   0.105,
+   0.115,
+   0.035
+  ]
+ },
+ {
+  "name": "flowstone",
+  "span": 1.5,
+  "page": "https://ambientcg.com/a/Rock004",
+  "sha256": "92b65e63d69eddab1be06de52b9f20e1d907f1b04033f1fa94264a499fd8be7d",
+  "mean": [
+   0.56,
+   0.4599,
+   0.33
+  ]
+ },
+ {
+  "name": "silt",
+  "span": 2.0,
+  "page": "https://polyhaven.com/a/brown_mud_rocks_01",
+  "sha256": "805675195f875f75b8f34410d8ead8b75c25643cdb2c0a8b0936d0f2698cce8c",
+  "mean": [
+   0.2,
+   0.155,
+   0.11
+  ]
+ }
+]
